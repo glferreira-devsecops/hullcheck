@@ -1,3 +1,5 @@
+complete -c hullcheck -l sarif -d 'emit SARIF 2.1.0'
+complete -c hullcheck -l skills -d 'scan only agent-skill rules'
 complete -c hullcheck -l json -d 'Emit JSON instead of the human report'
 complete -c hullcheck -l exit-zero -d 'Always exit 0, even with Fix Now findings'
 complete -c hullcheck -s h -l help -d 'Print help'

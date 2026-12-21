@@ -3,6 +3,8 @@
 //! Usage:
 //!   hullcheck [PATH]        scan PATH (default: current directory)
 //!   hullcheck --json        emit machine-readable JSON instead of the report
+//!   hullcheck --sarif       emit SARIF 2.1.0 for GitHub code scanning
+//!   hullcheck --skills      scan only agent-skill rules (SKILL.md packages)
 //!   hullcheck --exit-zero   always exit 0, even with Fix Now findings
 //!   hullcheck --help | --version
 //!
@@ -14,7 +16,7 @@ use std::process::ExitCode;
 
 use hullcheck::finding::Lane;
 use hullcheck::report;
-use hullcheck::review;
+use hullcheck::{review, review_skills};
 
 const HELP: &str = "\
 hullcheck — read-only security review for the SaaS you built with an AI agent
@@ -27,6 +29,8 @@ ARGS:
 
 OPTIONS:
     --json               emit JSON instead of the human report
+    --sarif              emit SARIF 2.1.0 (GitHub code scanning, CI)
+    --skills             scan only agent-skill rules (SKILL.md, scripts, MCP)
     --exit-zero          always exit 0, even when there are Fix Now findings
     -h, --help           print this help
     -V, --version        print version
@@ -37,6 +41,8 @@ never claims your app is secure. Full kit: https://www.rettecnologia.org/promptb
 struct Args {
     path: String,
     json: bool,
+    sarif: bool,
+    skills_only: bool,
     exit_zero: bool,
 }
 
@@ -50,12 +56,16 @@ enum Parsed {
 fn parse(argv: &[String]) -> Parsed {
     let mut path: Option<String> = None;
     let mut json = false;
+    let mut sarif = false;
+    let mut skills_only = false;
     let mut exit_zero = false;
     for arg in argv {
         match arg.as_str() {
             "-h" | "--help" => return Parsed::Help,
             "-V" | "--version" => return Parsed::Version,
             "--json" => json = true,
+            "--sarif" => sarif = true,
+            "--skills" => skills_only = true,
             "--exit-zero" => exit_zero = true,
             s if s.starts_with('-') => {
                 return Parsed::Error(format!("unknown option: {s}"));
@@ -68,9 +78,14 @@ fn parse(argv: &[String]) -> Parsed {
             }
         }
     }
+    if json && sarif {
+        return Parsed::Error("--json and --sarif are mutually exclusive".to_string());
+    }
     Parsed::Run(Args {
         path: path.unwrap_or_else(|| ".".to_string()),
         json,
+        sarif,
+        skills_only,
         exit_zero,
     })
 }
@@ -101,11 +116,17 @@ fn run(args: &Args) -> ExitCode {
         return ExitCode::from(2);
     }
 
-    let (findings, scanned) = review(root);
+    let (findings, scanned) = if args.skills_only {
+        review_skills(root)
+    } else {
+        review(root)
+    };
     let fix_now = findings.iter().any(|f| f.lane == Lane::FixNow);
 
     if args.json {
         print!("{}", report::render_json(&findings, scanned));
+    } else if args.sarif {
+        print!("{}", report::render_sarif(&findings, scanned));
     } else {
         let shown = root.display().to_string();
         print!("{}", report::render_text(&findings, scanned, &shown));

@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use hullcheck::finding::{Finding, Lane};
-use hullcheck::review;
+use hullcheck::{review, review_skills};
 
 fn review_fixture(name: &str) -> Vec<Finding> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -289,4 +289,98 @@ fn output_order_is_deterministic() {
         a, b,
         "two runs over the same tree must produce identical, ordered findings"
     );
+}
+
+#[test]
+fn skill_fixture_flags_expected_rules() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-vuln");
+    let (findings, scanned) = review_skills(&root);
+    assert!(scanned > 0);
+    for rule in [
+        "skill-agency-escalation",
+        "skill-artifact",
+        "skill-capability-combo",
+        "skill-destructive",
+        "skill-evasion",
+        "skill-exfiltration",
+        "skill-hidden-html",
+        "skill-hidden-unicode",
+        "skill-hooks",
+        "skill-insecure-transport",
+        "skill-license",
+        "skill-load-time-exec",
+        "skill-network-exec",
+        "skill-obfuscation",
+        "skill-portability",
+        "skill-prompt-injection",
+        "skill-reference-integrity",
+        "skill-remote-instructions",
+        "skill-scope-mismatch",
+        "skill-script-risk",
+        "skill-secret-access",
+        "skill-secret-literal",
+        "skill-supply-chain",
+        "skill-tool-poisoning",
+        "skill-tool-scope",
+        "skill-trigger-abuse",
+        "skill-typosquat",
+    ] {
+        assert!(
+            has_rule(&findings, rule),
+            "expected a {rule} finding, got: {findings:?}"
+        );
+    }
+    assert!(findings
+        .iter()
+        .any(|f| f.quote.contains("<U+E0001 UNICODE TAG CHARACTER>")));
+    assert!(findings
+        .iter()
+        .any(|f| f.title.contains("Compiled bytecode")));
+    assert!(findings
+        .iter()
+        .any(|f| f.title.contains("Symlink inside skill package")));
+    assert!(findings
+        .iter()
+        .any(|f| f.title.contains("hides executable content")));
+    assert!(findings
+        .iter()
+        .any(|f| f.title.contains("Whitespace inflation")));
+    assert!(findings.iter().any(|f| f.title.contains("Lethal trifecta")));
+    assert!(findings
+        .iter()
+        .any(|f| f.rule == "skill-typosquat" && f.title.contains("separator confusion")));
+    assert!(findings
+        .iter()
+        .any(|f| f.rule == "skill-typosquat" && f.title.contains("reactt")));
+}
+
+#[test]
+fn clean_skill_fixture_is_silent_for_skill_rules() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-clean");
+    let (findings, scanned) = review_skills(&root);
+    assert!(scanned > 0);
+    assert!(
+        findings.is_empty(),
+        "clean skill should be silent, got: {findings:?}"
+    );
+}
+
+#[test]
+fn shipped_skills_pass_the_skill_checker() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("skills");
+    let (findings, scanned) = review_skills(&root);
+    assert!(scanned >= 2);
+    assert!(
+        findings.is_empty(),
+        "shipped skills should be clean, got: {findings:?}"
+    );
+}
+
+#[test]
+fn duplicate_and_brand_names_are_flagged() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/skills-dup");
+    let (findings, _) = review_skills(&root);
+    assert!(has_rule(&findings, "skill-brand-impersonation"));
+    assert!(has_rule(&findings, "skill-name-collision"));
+    assert!(has_rule(&findings, "skill-name-mismatch"));
 }

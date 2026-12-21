@@ -1,6 +1,8 @@
 #compdef hullcheck
 _arguments \
   '--json[emit JSON instead of the human report]' \
+  '--sarif[emit SARIF 2.1.0 for GitHub code scanning]' \
+  '--skills[scan only agent-skill rules]' \
   '--exit-zero[always exit 0, even with Fix Now findings]' \
   '(-h --help)'{-h,--help}'[print help]' \
   '(-V --version)'{-V,--version}'[print version]' \

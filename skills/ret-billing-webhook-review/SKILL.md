@@ -1,6 +1,7 @@
 ---
 name: ret-billing-webhook-review
 description: Use when the user asks to review Stripe checkout, webhooks, subscriptions, entitlements, paid access, digital delivery or refunds in their own SaaS.
+license: MIT
 ---
 
 # RET Billing And Webhook Review

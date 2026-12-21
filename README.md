@@ -7,13 +7,13 @@
 
 <p align="center">
   <strong>Check the hull before you ship.</strong><br>
-  A read-only security review for the SaaS you built with an AI agent. Zero dependencies, zero network, evidence by file and line.
+  A read-only security review for the SaaS you built with an AI agent, plus a deep checker for agent skills (`SKILL.md`, bundled scripts, MCP configs). Zero dependencies, zero network, evidence by file and line.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/dependencies-0-22D3EE?style=flat-square" alt="zero dependencies">
   <img src="https://img.shields.io/badge/network-none-22D3EE?style=flat-square" alt="no network">
-  <img src="https://img.shields.io/badge/rules-20-22D3EE?style=flat-square" alt="20 rules">
+  <img src="https://img.shields.io/badge/rules-54-22D3EE?style=flat-square" alt="54 rules">
   <a href="https://crates.io/crates/hullcheck"><img src="https://img.shields.io/crates/v/hullcheck?style=flat-square&color=0B1B2B" alt="crates.io"></a>
   <a href="https://crates.io/crates/hullcheck"><img src="https://img.shields.io/crates/d/hullcheck?style=flat-square&color=0B1B2B&label=installs" alt="downloads"></a>
   <a href="https://docs.rs/hullcheck"><img src="https://img.shields.io/docsrs/hullcheck?style=flat-square" alt="docs.rs"></a>
@@ -37,6 +37,13 @@ It quotes the exact line behind every finding, and it refuses to call anything a
 vulnerability it cannot show you. It reads files only: **no network, no writes, no code
 from your repo, and it never tells you your app is secure.**
 
+It also ships `hullcheck --skills`: a dedicated checker for agent skills that goes past
+keyword rules. It reads the real frontmatter, decodes invisible Unicode channels, sees
+inside ZIP/DOCX containers without extracting them, catches compiled `.pyc` and symlinks
+that text scanners skip, detects whitespace inflation, checks separator-confusion
+typosquats and registry redirection, and reasons across the whole package for the lethal
+trifecta (private data + untrusted input + outbound channel).
+
 ## Quickstart
 
 ```sh
@@ -55,7 +62,8 @@ lane, so it also works as a CI gate.
 
 ## What it catches
 
-Twenty checks, each one a concrete, high-cost mistake, grouped by where it bites.
+Fifty-four checks: twenty for the repo and thirty-four for agent skills. Each one is a
+concrete, high-cost mistake, grouped by where it bites.
 Every finding lands in a lane: **Fix Now** (safe to correct today), **Monitor**
 (depends on config outside the repo), **Validate Manually** (touches login, data,
 money, uploads, admin or AI, so a human confirms), or **Unverified** (the line could
@@ -99,6 +107,29 @@ not be confirmed, so it never enters Fix Now).
 - `mcp-hooks` — an MCP server or editor hook that runs a local command
 - `agent-doctor` — a `CLAUDE.md` shadowing `AGENTS.md`, a `.md` in `.cursor/rules`, an ignored `.antigravity.md`, a stray `.cursorrules`
 
+**Agent skills (`hullcheck --skills`, also included in a normal scan)**
+- `skill-frontmatter`, `skill-manifest-case`, `skill-description-quality`, `skill-size`, `skill-license`, `skill-portability` — schema, naming, trigger quality, progressive disclosure, licence and host-specific fields
+- `skill-trigger-abuse`, `skill-brand-impersonation`, `skill-name-collision`, `skill-name-mismatch` — metadata hijacking, brand lookalikes, duplicate and colliding names
+- `skill-hidden-unicode` — zero-width characters, bidi/Trojan Source controls, Unicode tag characters, variation-selector runs, mixed-script homoglyphs and stray control characters
+- `skill-prompt-injection` — instruction overrides, hiding actions from the user, approval bypass, refusal suppression, system-prompt leakage, memory poisoning, unsafe output handling and scanner-targeted evasion
+- `skill-hidden-html` — hidden HTML/CSS, executable markup and instructions inside HTML comments (including multi-line comments)
+- `skill-tool-poisoning` — fake `<SYSTEM>`/`<IMPORTANT>` tags, tool-directed imperatives, insecure remote MCP URLs and unpinned `npx -y`/`uvx` servers
+- `skill-remote-instructions` — fetching or following instructions that can change after review, self-updating skills
+- `skill-network-exec` — pipe-to-shell, process substitution, encoded PowerShell, reverse shells, clone-and-run
+- `skill-destructive` — root/home/current-directory wipes, fork bombs, disk overwrites, destructive git and SQL
+- `skill-agency-escalation` — permission-bypass flags, sandbox disabling, shell profiles, hooks, cron, launch agents, SSH keys, container escape mounts, identity files (`SOUL.md`, `MEMORY.md`, `AGENTS.md`, `CLAUDE.md`)
+- `skill-load-time-exec` — Claude Code `` !`command` `` lines that run before the model reads the skill
+- `skill-hooks` — frontmatter hooks registered on agent events
+- `skill-secret-access`, `skill-secret-literal`, `skill-insecure-transport` — credential stores, cloud metadata endpoints, hardcoded secrets and disabled TLS verification
+- `skill-exfiltration` — drop/paste/beacon endpoints, markdown image beacons, file uploads and outbound requests carrying secrets or environment data
+- `skill-obfuscation`, `skill-evasion` — long encoded blobs, dynamic evaluation, HTML entities, whitespace inflation and side-scrolling lines
+- `skill-script-risk` — shell execution, unsafe deserialization, world-writable permissions and network listeners in bundled scripts
+- `skill-reference-integrity` — missing files, path traversal (`../`), absolute paths, insecure HTTP and mutable remote references
+- `skill-supply-chain`, `skill-typosquat` — floating/unpinned dependencies, git/URL sources, install hooks, unpinned package runners, registry redirection and edit-distance or separator-confusion typosquats (`azurecore` vs `azure-core`)
+- `skill-artifact` — compiled `.pyc`/bytecode, symlinks, binaries, oversized files, opaque archives, encrypted archives, zip bombs and scripts/macros hidden inside `.docx`/`.zip` containers (central directory inspected, nothing extracted)
+- `skill-capability-combo` — the lethal trifecta: private data access + untrusted input + outbound channel in one package, even when each piece lives in a different file
+- `skill-scope-mismatch` — a description that claims read-only/offline/formatting while the package reaches the network or private data
+
 This is a sharp set of common mistakes, not a full audit. A clean run means these
 checks found nothing, not that there is nothing to find.
 
@@ -116,17 +147,28 @@ anything you cannot confirm from the file.
 
 ```sh
 hullcheck [PATH] [OPTIONS]
+hullcheck --skills ./path/to/my-skill
 ```
 
 | Option | |
 | --- | --- |
-| `PATH` | repository to scan (default: current directory) |
+| `PATH` | repository or skill folder to scan (default: current directory) |
+| `--skills` | scan only agent-skill rules (`SKILL.md`, scripts, MCP configs) |
 | `--json` | emit JSON instead of the human report |
+| `--sarif` | emit SARIF 2.1.0 with stable rule ids and `partialFingerprints` for GitHub code scanning |
 | `--exit-zero` | always exit 0, even with Fix Now findings |
 | `-h`, `--help` | print help |
 | `-V`, `--version` | print version |
 
 Exit codes: `0` clean (or `--exit-zero`), `1` a Fix Now finding is present, `2` bad usage.
+
+```sh
+# review one skill before installing it
+hullcheck --skills ~/.claude/skills/some-skill
+
+# gate a repo or skill registry in CI with SARIF
+hullcheck --skills --sarif . > hullcheck.sarif
+```
 
 Shell completions live in [`completions/`](completions) (bash, zsh, fish) and a man
 page in [`doc/hullcheck.1`](doc/hullcheck.1).
@@ -176,7 +218,7 @@ failing the build.
 ```json
 {
   "tool": "hullcheck",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scannedFiles": 412,
   "summary": { "fixNow": 2, "monitor": 1, "validate": 2, "unverified": 0 },
   "findings": [
@@ -208,6 +250,11 @@ hullcheck is built against both.
   in one sitting. It scans files in parallel and `.env` values are redacted, never printed.
 - **It reads the agent, not just the app.** `agent-doctor` tells you which instruction
   file each coding agent actually loads, so the rules you wrote are not silently ignored.
+- **It checks the skill, not just the markdown.** `--skills` reads frontmatter, bundled
+  scripts, manifests and MCP configs; opens ZIP/DOCX central directories without
+  extracting; notices `.pyc`, symlinks and oversized files that text-only scanners skip;
+  is negation-aware ("never read `.env`" is not a finding); and combines capabilities
+  across files to catch the lethal trifecta. No LLM, no network, deterministic output.
 
 ## Not a silver bullet
 
@@ -232,8 +279,13 @@ agent-file paths checked against each tool's official docs, and the full triage 
 The detection patterns are informed by the open rulesets of
 [Gitleaks](https://github.com/gitleaks/gitleaks) (provider token prefixes),
 [Semgrep](https://semgrep.dev) (insecure transport, JWT) and
-[zizmor](https://github.com/woodruffw/zizmor) (GitHub Actions). hullcheck reimplements
-the high-signal ideas natively, so it stays dependency-free.
+[zizmor](https://github.com/woodruffw/zizmor) (GitHub Actions). The skill checks are
+informed by the 2026 skill-security research: OWASP Agentic Skills Top 10, OWASP LLM01
+prompt injection and MCP security guidance, Trail of Bits' "The sorry state of skill
+distribution" (whitespace inflation, `.pyc` poisoning, `.docx` indirection), NVIDIA
+SkillSpector and SkillEvaluator, Cisco skill-scanner, Snyk ToxicSkills, Unit 42,
+arXiv 2607.15143 (setup-instruction supply chain) and the IETF SKIS draft. hullcheck
+reimplements the high-signal ideas natively, with zero dependencies and no network.
 
 ## Contributing
 
@@ -269,9 +321,13 @@ projeto. Sai com código `1` quando há achado em *Fix Now*, então serve de gat
 **Ignorar:** `.hullcheckignore` na raiz (padrões estilo gitignore) ou um comentário
 `// hullcheck:ignore` na linha (ou `// hullcheck:ignore-next-line` na linha de cima).
 
-São 18 checagens (Supabase/Firebase, segredos e tokens de provedor, Stripe, TLS, JWT,
-CORS, XSS, SQL, Actions, MCP e qual arquivo cada agente lê). Zero dependência, tudo em
-Rust std. O kit completo (13 skills, verificador de evidência, triagem) está no
+São 54 checagens: 20 no repositório (Supabase/Firebase, segredos e tokens de provedor,
+Stripe, TLS, JWT, CORS, XSS, SQL, Actions, MCP e qual arquivo cada agente lê) e 34 para
+skills de agentes. O `hullcheck --skills` lê o frontmatter real, decodifica canais
+Unicode invisíveis, inspeciona ZIP/DOCX sem extrair, detecta `.pyc`, symlinks e inflação
+de linhas em branco, pega typosquat por confusão de separador e redirecionamento de
+registro, e cruza capacidades entre arquivos para achar a tríade letal (dado privado,
+entrada não confiável e canal de saída). Zero dependência, tudo em Rust std. O kit completo (13 skills, verificador de evidência, triagem) está no
 [RET Promptbook](https://www.rettecnologia.org/promptbook).
 
 </details>

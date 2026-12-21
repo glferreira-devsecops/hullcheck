@@ -1,6 +1,7 @@
 ---
 name: ret-tenant-isolation-review
 description: Use when the user asks whether one customer, workspace or organization can see or change another one's data, or asks to review IDOR, authorization by owner, RLS or multi-tenant queries in their own SaaS.
+license: MIT
 ---
 
 # RET Tenant Isolation Review

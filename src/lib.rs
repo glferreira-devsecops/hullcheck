@@ -12,6 +12,7 @@ pub mod repo;
 pub mod report;
 pub mod rules;
 pub mod scan;
+pub mod skills;
 pub mod walk;
 
 use std::path::Path;
@@ -22,5 +23,16 @@ pub fn review(root: &Path) -> (Vec<finding::Finding>, usize) {
     let repo = repo::Repo::load(root);
     let scanned = repo.files.len();
     let findings = scan::scan(&repo);
+    (findings, scanned)
+}
+
+/// Scan only agent-skill rules (SKILL.md packages, bundled scripts and MCP
+/// configs) in `root`. Useful for CI gates that review a skill folder.
+pub fn review_skills(root: &Path) -> (Vec<finding::Finding>, usize) {
+    let repo = repo::Repo::load(root);
+    let scanned = repo.files.len();
+    let mut findings = skills::scan(&repo);
+    findings.retain(|f| !scan::is_suppressed(&repo, f));
+    scan::sort_findings(&mut findings);
     (findings, scanned)
 }

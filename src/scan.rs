@@ -21,6 +21,7 @@ const IGNORE_NEXT_LINE: &str = "hullcheck:ignore-next-line";
 pub fn scan(repo: &Repo) -> Vec<Finding> {
     let mut findings = scan_per_file(&repo.files);
     findings.extend(rules::whole_repo(repo));
+    findings.extend(crate::skills::scan(repo));
     findings.retain(|f| !suppressed(repo, f));
     sort(&mut findings);
     findings
@@ -28,6 +29,10 @@ pub fn scan(repo: &Repo) -> Vec<Finding> {
 
 /// True when the finding is silenced by an inline directive: `hullcheck:ignore`
 /// on its own line, or `hullcheck:ignore-next-line` on the line above it.
+pub(crate) fn is_suppressed(repo: &Repo, f: &Finding) -> bool {
+    suppressed(repo, f)
+}
+
 fn suppressed(repo: &Repo, f: &Finding) -> bool {
     let Some(file) = repo.get(&f.file) else {
         return false;
@@ -90,6 +95,10 @@ fn lane_rank(lane: Lane) -> u8 {
 
 /// Deterministic order: lane, then file, line, rule, title. Independent of how
 /// the work was split across threads.
+pub(crate) fn sort_findings(findings: &mut [Finding]) {
+    sort(findings);
+}
+
 fn sort(findings: &mut [Finding]) {
     findings.sort_by(|a, b| {
         lane_rank(a.lane)

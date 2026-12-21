@@ -3,7 +3,7 @@
 hullcheck \- read-only security review for the SaaS you built with an AI agent
 .SH SYNOPSIS
 .B hullcheck
-[\fIPATH\fR] [\fB--json\fR] [\fB--exit-zero\fR] [\fB-h\fR] [\fB-V\fR]
+[\fIPATH\fR] [\fB--json\fR] [\fB--sarif\fR] [\fB--skills\fR] [\fB--exit-zero\fR] [\fB-h\fR] [\fB-V\fR]
 .SH DESCRIPTION
 .B hullcheck
 reads a repository and reports the common mistakes that leak data or money
@@ -21,6 +21,12 @@ Repository to scan. Defaults to the current directory.
 .TP
 .B --json
 Emit machine-readable JSON instead of the human report.
+.TP
+.B --sarif
+Emit SARIF 2.1.0 with stable rule ids and partial fingerprints.
+.TP
+.B --skills
+Scan only agent-skill rules (SKILL.md packages, bundled scripts and MCP configs).
 .TP
 .B --exit-zero
 Always exit 0, even when there are Fix Now findings.

