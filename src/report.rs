@@ -74,7 +74,7 @@ fn footer() -> String {
     );
     s.push_str("   anything you cannot confirm from the file.\"\n\n");
     s.push_str(&format!(
-        "Full review kit (13 skills, auth/uploads/AI/LGPD/threat model): {PROMPTBOOK_URL}\n"
+        "Full review kit (14 skills, auth/uploads/AI/LGPD/threat model): {PROMPTBOOK_URL}\n"
     ));
     s
 }

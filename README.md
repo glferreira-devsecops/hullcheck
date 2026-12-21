@@ -269,7 +269,7 @@ The repo ships two portable **skills** (`skills/`): tenant isolation and billing
 webhooks. Copy them to `.claude/skills/`, `.github/skills/` or `.agents/skills/`, or add
 the repo with `npx skills add glferreira-devsecops/hullcheck`.
 
-The [RET Promptbook](https://www.rettecnologia.org/promptbook) goes further: 13 review
+The [RET Promptbook](https://www.rettecnologia.org/promptbook) goes further: 14 review
 skills (auth, uploads, AI and MCP, secrets and supply chain, diff review, threat model,
 abuse, LGPD, skill vetting and more), an evidence verifier for Claude Code and Codex,
 agent-file paths checked against each tool's official docs, and the full triage flow.
@@ -327,7 +327,7 @@ skills de agentes. O `hullcheck --skills` lê o frontmatter real, decodifica can
 Unicode invisíveis, inspeciona ZIP/DOCX sem extrair, detecta `.pyc`, symlinks e inflação
 de linhas em branco, pega typosquat por confusão de separador e redirecionamento de
 registro, e cruza capacidades entre arquivos para achar a tríade letal (dado privado,
-entrada não confiável e canal de saída). Zero dependência, tudo em Rust std. O kit completo (13 skills, verificador de evidência, triagem) está no
+entrada não confiável e canal de saída). Zero dependência, tudo em Rust std. O kit completo (14 skills, verificador de evidência, triagem) está no
 [RET Promptbook](https://www.rettecnologia.org/promptbook).
 
 </details>
