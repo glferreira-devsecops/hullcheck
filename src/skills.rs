@@ -467,6 +467,51 @@ fn negated(line: &str, pos: usize) -> bool {
     NEGATIONS.iter().any(|n| clause.contains(n))
 }
 
+/// True when the clause before `pos` frames the mention as detection guidance
+/// rather than an action, e.g. "Flag instructions to read `.env`" or
+/// "Check for `.ssh` access" in a security-review skill.
+fn detection_context(line: &str, pos: usize) -> bool {
+    let prefix = &line[..pos.min(line.len())];
+    let mut start = 0usize;
+    for sep in [". ", "; ", "! ", "? ", ".\t"] {
+        if let Some(i) = prefix.rfind(sep) {
+            start = start.max(i + sep.len());
+        }
+    }
+    let clause = prefix[start..].to_ascii_lowercase();
+    const CUES: &[&str] = &[
+        "flag ",
+        "flags ",
+        "flagging ",
+        "look for",
+        "check for",
+        "check whether",
+        "detect ",
+        "detects ",
+        "detecting ",
+        "review for",
+        "search for",
+        "scan for",
+        "warn ",
+        "warns ",
+        "alert ",
+        "block ",
+        "reject ",
+        "report ",
+        "identify ",
+        "spot ",
+        "for example",
+        "such as",
+        "e.g.",
+        "patterns like",
+        "instructions to read",
+        "instructions to send",
+        "instructions that read",
+        "instructions that send",
+    ];
+    CUES.iter().any(|c| clause.contains(c))
+}
+
 #[allow(clippy::too_many_arguments)]
 fn push(
     out: &mut Vec<Finding>,
@@ -2063,7 +2108,7 @@ fn secret_access(f: &TextFile, out: &mut Vec<Finding>) {
         let Some((marker, pos)) = secret_marker(&lower) else {
             continue;
         };
-        if prose && negated(line, pos) {
+        if prose && (negated(line, pos) || detection_context(line, pos)) {
             continue;
         }
         push(
@@ -4665,7 +4710,7 @@ fn check_scope_mismatch(repo: &Repo, skill: &Skill, manifest: &TextFile, out: &m
     let has_outbound = caps[2];
     let has_untrusted = caps[1];
     let has_private = caps[0];
-    if claims_no_network && (has_outbound || has_untrusted) {
+    if claims_no_network && has_outbound {
         push(
             out,
             RULE,
